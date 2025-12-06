@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Platform: Interactive Backend Design</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: #2c3e50;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        h1 { font-size: 2.5em; text-align: center; }
+        h2 { font-size: 2em; color: #34495e; }
+        h3 { font-size: 1.5em; color: #7f8c8d; border-bottom: 1px solid #e0e0e0;}
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.9em;
+        }
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #34495e;
+            color: #ffffff;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #e8e8e8;
+        }
+        pre {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        code {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.9em;
+        }
+        p {
+            margin-bottom: 1.2em;
+        }
+        .author-info {
+            text-align: center;
+            font-style: italic;
+            color: #777;
+            margin-bottom: 30px;
+        }
+        .diagram-container {
+            text-align: center;
+            margin: 2em 0;
+            padding: 1em;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            overflow: auto; /* Allow scrolling if diagram is wide */
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Social Media Platform: Interactive Backend Design</h1>
+    <div class="author-info">
+        <p><strong>Author:</strong> Backend Dev Candidate</p>
+    </div>
+
+    <h2>Interactive Database Schema Diagram</h2>
+    <p>The following diagram is an interactive, zoomable view of the database schema, rendered directly in this page using <a href="https://mermaid.js.org/" target="_blank">Mermaid.js</a>. You can use your browser's zoom or scroll to explore the relationships.</p>
+    <div class="diagram-container">
+        <div class="mermaid">
+            erDiagram
+                users {
+                    BIGINT user_id PK
+                    VARCHAR(50) username UK
+                    VARCHAR(255) email UK
+                    VARCHAR(255) password_hash
+                    TEXT bio
+                    VARCHAR(512) profile_picture_url
+                    TIMESTAMP created_at
+                    TIMESTAMP updated_at
+                }
+                follows {
+                    BIGINT follower_id FK, PK
+                    BIGINT following_id FK, PK
+                    TIMESTAMP created_at
+                }
+                posts {
+                    BIGINT post_id PK
+                    BIGINT user_id FK
+                    TEXT content_text
+                    TIMESTAMP created_at
+                    TIMESTAMP updated_at
+                }
+                media {
+                    BIGINT media_id PK
+                    BIGINT post_id FK
+                    VARCHAR(512) media_url
+                    ENUM media_type
+                    TIMESTAMP created_at
+                }
+                comments {
+                    BIGINT comment_id PK
+                    BIGINT post_id FK
+                    BIGINT user_id FK
+                    BIGINT parent_comment_id FK
+                    TEXT content_text
+                    TIMESTAMP created_at
+                }
+                reactions {
+                    BIGINT reaction_id PK
+                    BIGINT user_id FK
+                    BIGINT post_id FK
+                    BIGINT comment_id FK
+                    VARCHAR(20) reaction_type
+                    TIMESTAMP created_at
+                }
+                conversations {
+                    BIGINT conversation_id PK
+                    TIMESTAMP created_at
+                }
+                conversation_participants {
+                    BIGINT conversation_id FK, PK
+                    BIGINT user_id FK, PK
+                    TIMESTAMP joined_at
+                }
+                messages {
+                    BIGINT message_id PK
+                    BIGINT conversation_id FK
+                    BIGINT sender_id FK
+                    TEXT content_text
+                    TIMESTAMP created_at
+                }
+                notifications {
+                    BIGINT notification_id PK
+                    BIGINT recipient_user_id FK
+                    BIGINT actor_user_id FK
+                    VARCHAR(20) entity_type
+                    BIGINT entity_id
+                    VARCHAR(50) notification_type
+                    BOOLEAN is_read
+                    TIMESTAMP created_at
+                }
+
+                users ||--o{ follows : "is_follower"
+                users ||--o{ follows : "is_following"
+                users ||--o{ posts : "creates"
+                users ||--o{ comments : "writes"
+                users ||--o{ reactions : "gives"
+                users ||--o{ notifications : "triggers"
+                users ||--o{ notifications : "receives"
+                users ||--o{ messages : "sends"
+                users ||--o{ conversation_participants : "participates_in"
+
+                posts ||--o{ media : "contains"
+                posts ||--o{ comments : "has"
+                posts ||--o{ reactions : "has"
+
+                comments ||--o{ reactions : "has"
+                comments }o--|| comments : "replies_to"
+
+                conversations ||--o{ messages : "contains"
+                conversations ||--o{ conversation_participants : "has"
+        </div>
+    </div>
+
+    <h2>1. Introduction</h2>
+    <p>This document outlines a comprehensive backend design for a modern social media platform. The design focuses on creating a robust, scalable, and high-performance data layer capable of handling core social features such as user profiles, content feeds, interactions, and private messaging.</p>
+    <p>The proposed solution combines a normalized relational database schema for data integrity with a multi-layered caching strategy to ensure low latency and high throughput, addressing the challenges of a read-heavy, large-scale application.</p>
+
+    <h2>2. Core Requirements</h2>
+    <p>The design addresses the following functional requirements:</p>
+    <ul>
+        <li><strong>User Profiles & Relationships:</strong> User accounts with follower/following dynamics.</li>
+        <li><strong>Content Creation:</strong> Support for text posts with associated multimedia (images/videos).</li>
+        <li><strong>Social Interaction:</strong> A system for commenting and reacting (e.g., likes) to content.</li>
+        <li><strong>Private Messaging:</strong> A real-time or near-real-time direct messaging system.</li>
+        <li><strong>Activity Feeds:</strong> A personalized feed for each user and a notification system for relevant events.</li>
+    </ul>
+
+    <h2>3. Database Schema Design</h2>
+    <p>The database is designed using a relational model (e.g., PostgreSQL or MySQL) and adheres to Third Normal Form (3NF) to minimize data redundancy and ensure data integrity. Tables are grouped by their primary function.</p>
+
+    <h3>3.1. Core User Tables</h3>
+    <h4><code>users</code></h4>
+    <p>Stores essential user profile information.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>user_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the user.</td></tr>
+            <tr><td><code>username</code></td><td><code>VARCHAR(50)</code></td><td><code>UNIQUE</code>, <code>NOT NULL</code></td><td>Unique, public-facing username.</td></tr>
+            <tr><td><code>email</code></td><td><code>VARCHAR(255)</code></td><td><code>UNIQUE</code>, <code>NOT NULL</code></td><td>User's email for login and communications.</td></tr>
+            <tr><td><code>password_hash</code></td><td><code>VARCHAR(255)</code></td><td><code>NOT NULL</code></td><td>Securely hashed password (e.g., bcrypt).</td></tr>
+            <tr><td><code>bio</code></td><td><code>TEXT</code></td><td></td><td>Optional user biography.</td></tr>
+            <tr><td><code>profile_picture_url</code></td><td><code>VARCHAR(512)</code></td><td></td><td>URL to the user's avatar image on a CDN.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Account creation timestamp.</td></tr>
+            <tr><td><code>updated_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Last profile update timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h4><code>follows</code></h4>
+    <p>A junction table managing the many-to-many follower/following relationship.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>follower_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The user who is following.</td></tr>
+            <tr><td><code>following_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The user being followed.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Timestamp of when the follow occurred.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.2. Content Tables</h3>
+    <h4><code>posts</code></h4>
+    <p>Stores all user-generated posts.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>post_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the post.</td></tr>
+            <tr><td><code>user_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The author of the post.</td></tr>
+            <tr><td><code>content_text</code></td><td><code>TEXT</code></td><td></td><td>The main text content of the post.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Post creation timestamp.</td></tr>
+            <tr><td><code>updated_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Last edit timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h4><code>media</code></h4>
+    <p>Stores multimedia content linked to posts.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>media_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the media item.</td></tr>
+            <tr><td><code>post_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(posts.post_id)</code></td><td>The post this media belongs to.</td></tr>
+            <tr><td><code>media_url</code></td><td><code>VARCHAR(512)</code></td><td><code>NOT NULL</code></td><td>URL to the media file on object storage/CDN.</td></tr>
+            <tr><td><code>media_type</code></td><td><code>ENUM('image', 'video')</code></td><td><code>NOT NULL</code></td><td>The type of the media file.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Upload timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.3. Interaction Tables</h3>
+    <h4><code>comments</code></h4>
+    <p>Stores comments on posts and threaded replies.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>comment_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the comment.</td></tr>
+            <tr><td><code>post_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(posts.post_id)</code></td><td>The post being commented on.</td></tr>
+            <tr><td><code>user_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The author of the comment.</td></tr>
+            <tr><td><code>parent_comment_id</code></td><td><code>BIGINT</code></td><td><code>FOREIGN KEY(comments.comment_id)</code></td><td>For threaded replies (nullable).</td></tr>
+            <tr><td><code>content_text</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code></td><td>The text content of the comment.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Comment creation timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h4><code>reactions</code></h4>
+    <p>A polymorphic table for user reactions to posts and comments.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>reaction_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the reaction.</td></tr>
+            <tr><td><code>user_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The user who made the reaction.</td></tr>
+            <tr><td><code>post_id</code></td><td><code>BIGINT</code></td><td><code>FOREIGN KEY(posts.post_id)</code></td><td>The post being reacted to (nullable).</td></tr>
+            <tr><td><code>comment_id</code></td><td><code>BIGINT</code></td><td><code>FOREIGN KEY(comments.comment_id)</code></td><td>The comment being reacted to (nullable).</td></tr>
+            <tr><td><code>reaction_type</code></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>e.g., 'like', 'love', 'laugh'.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Reaction timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.4. Messaging Tables</h3>
+    <h4><code>conversations</code></h4>
+    <p>Represents a conversation thread between two or more users.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>conversation_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the conversation.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Conversation creation timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h4><code>conversation_participants</code></h4>
+    <p>A junction table linking users to conversations.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>conversation_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>FOREIGN KEY(conversations.conversation_id)</code></td><td>The conversation.</td></tr>
+            <tr><td><code>user_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>A participant in the conversation.</td></tr>
+            <tr><td><code>joined_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>When the user joined the conversation.</td></tr>
+        </tbody>
+    </table>
+
+    <h4><code>messages</code></h4>
+    <p>Stores individual messages within a conversation.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>message_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the message.</td></tr>
+            <tr><td><code>conversation_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(conversations.conversation_id)</code></td><td>The conversation the message belongs to.</td></tr>
+            <tr><td><code>sender_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The user who sent the message.</td></tr>
+            <tr><td><code>content_text</code></td><td><code>TEXT</code></td><td><code>NOT NULL</code></td><td>The message content.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Message sent timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h3>3.5. Notification Tables</h3>
+    <h4><code>notifications</code></h4>
+    <p>Stores a log of notifications for users.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Constraints</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>notification_id</code></td><td><code>BIGINT</code></td><td><code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code></td><td>Unique identifier for the notification.</td></tr>
+            <tr><td><code>recipient_user_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code>, <code>FOREIGN KEY(users.user_id)</code></td><td>The user to receive the notification.</td></tr>
+            <tr><td><code>actor_user_id</code></td><td><code>BIGINT</code></td><td><code>FOREIGN KEY(users.user_id)</code></td><td>The user who triggered the notification.</td></tr>
+            <tr><td><code>entity_type</code></td><td><code>VARCHAR(20)</code></td><td><code>NOT NULL</code></td><td>Type of related entity ('post', 'comment', 'follow').</td></tr>
+            <tr><td><code>entity_id</code></td><td><code>BIGINT</code></td><td><code>NOT NULL</code></td><td>ID of the related entity.</td></tr>
+            <tr><td><code>notification_type</code></td><td><code>VARCHAR(50)</code></td><td><code>NOT NULL</code></td><td>e.g., 'new_follower', 'post_liked'.</td></tr>
+            <tr><td><code>is_read</code></td><td><code>BOOLEAN</code></td><td><code>NOT NULL</code>, <code>DEFAULT FALSE</code></td><td>Read status.</td></tr>
+            <tr><td><code>created_at</code></td><td><code>TIMESTAMP</code></td><td><code>NOT NULL</code>, <code>DEFAULT NOW()</code></td><td>Notification creation timestamp.</td></tr>
+        </tbody>
+    </table>
+
+    <h2>4. Performance Optimization Strategy</h2>
+    <p>High performance is achieved through a combination of strategic database indexing and a comprehensive, multi-layered caching strategy.</p>
+
+    <h3>4.1. Database Indexing</h3>
+    <p>Indexes are placed on columns that are frequently used in <code>WHERE</code> clauses, <code>JOIN</code> conditions, and <code>ORDER BY</code> statements to avoid full table scans.</p>
+    <ul>
+        <li><strong><code>follows</code></strong>: Indexes on <code>(follower_id)</code> and <code>(following_id)</code> for quickly finding followers/following.</li>
+        <li><strong><code>posts</code></strong>: A composite index on <code>(user_id, created_at DESC)</code> is critical for efficiently loading a user's profile page.</li>
+        <li><strong><code>comments</code></strong>: A composite index on <code>(post_id, created_at ASC)</code> for displaying comments chronologically.</li>
+        <li><strong><code>reactions</code></strong>: Unique indexes on <code>(user_id, post_id)</code> and <code>(user_id, comment_id)</code> to prevent duplicate reactions and speed up lookups.</li>
+        <li><strong><code>messages</code></strong>: A composite index on <code>(conversation_id, created_at ASC)</code> is essential for fetching a conversation's history.</li>
+        <li><strong><code>conversation_participants</code></strong>: An index on <code>(user_id)</code> to quickly find all conversations a user belongs to.</li>
+        <li><strong><code>notifications</code></strong>: A composite index on <code>(recipient_user_id, is_read, created_at DESC)</code> is essential for quickly fetching a user's unread notifications.</li>
+    </ul>
+
+    <h3>4.2. Caching Strategy</h3>
+    <p>To achieve the low latency required for a social media platform, we will implement a robust caching layer using <strong>Redis</strong>. The strategy is to cache read-heavy, computationally expensive data.</p>
+
+    <h4>1. Feed Caching (Fan-out on Write)</h4>
+    <p>The most expensive operation is generating a user's activity feed. We will pre-compute this using a "fan-out on write" pattern.</p>
+    <ul>
+        <li><strong>Write Path:</strong> When a user creates a post, the system identifies all of their followers. It then adds the new <code>post_id</code> to a Redis <strong>Sorted Set</strong> for each follower. The score in the set is the post's creation timestamp.</li>
+        <li><strong>Read Path:</strong> To load a user's feed, the application retrieves the top N post IDs from the user's feed Sorted Set in Redis. It then fetches the full post details for these IDs in a batch query from the database or a dedicated post cache.</li>
+        <li><strong>Benefit:</strong> This shifts the computational load from read-time (where it would be millions of times) to write-time (where it happens once), making feed loading extremely fast.</li>
+    </ul>
+
+    <h2>5. Example Query: Feed Generation</h2>
+    <p>The following SQL query demonstrates how a user's feed could be generated directly from the database. This query is complex and highlights the necessity of the caching strategy described above.</p>
+    <pre><code>-- Generate the activity feed for a specific user (user_id = ?)
+WITH FollowedUsers AS (
+    -- Step 1: Get all user IDs that the current user follows.
+    SELECT following_id FROM follows WHERE follower_id = ?
+)
+SELECT
+    p.post_id,
+    p.content_text,
+    p.created_at,
+    u.user_id AS author_id,
+    u.username AS author_username,
+    u.profile_picture_url AS author_avatar
+FROM
+    posts p
+JOIN
+    users u ON p.user_id = u.user_id
+WHERE
+    p.user_id IN (SELECT following_id FROM FollowedUsers)
+ORDER BY
+    p.created_at DESC
+LIMIT 20;</code></pre>
+
+    <h2>6. Conclusion</h2>
+    <p>The proposed design provides a solid foundation for a scalable and high-performance social media platform.</p>
+    <ul>
+        <li><strong>Data Integrity:</strong> The normalized relational schema ensures consistency and reliability.</li>
+        <li><strong>Performance:</strong> Strategic indexing and a multi-layered caching strategy directly address the performance bottlenecks inherent in social applications.</li>
+        <li><strong>Scalability:</strong> The architecture is designed to scale horizontally. Read replicas can be added to the database cluster, and the Redis caching layer is inherently distributed. The "fan-out on write" pattern is a proven solution for handling massive user bases.</li>
+    </ul>
+    <p>This design is prepared to handle current requirements and is flexible enough to adapt to future growth and feature additions.</p>
+
+    <!-- Include the Mermaid.js library from a CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({ startOnLoad: true });
+    </script>
+</body>
+</html>
